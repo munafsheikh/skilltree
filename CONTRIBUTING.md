@@ -1,52 +1,30 @@
 # Contributing to skilltree
 
-Thanks for considering a contribution. This project welcomes bug fixes, new built-in skills, documentation improvements, and feature work.
+Bug fixes, new built-in skills, docs and features are all welcome.
 
 ## Getting started
+
+Requirements: JDK 25 and PostgreSQL 16. See the README's local development section for database setup.
 
 ```bash
 git clone https://github.com/munafsheikh/skilltree.git
 cd skilltree
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-pytest -v
+./mvnw verify
 ```
-
-See [docs/BUILD_AND_TEST.md](docs/BUILD_AND_TEST.md) for the full dev workflow (linting, type checking, coverage).
 
 ## Before opening a PR
 
-1. **Lint & format**: `ruff check src tests && ruff format src tests`
-2. **Type check**: `mypy src`
-3. **Test**: `pytest -v` — add or update tests for any behavior change
-4. Keep changes focused; unrelated cleanups belong in a separate PR
+1. Run `./mvnw verify` and make sure it is green. The tests run against a real PostgreSQL (`skilltree_test`).
+2. Add or update tests for any behaviour change. Service and web tests use `@IntegrationTest`, which rolls back each test.
+3. Schema changes go in a new `src/main/resources/db/migration/V<n>__<description>.sql`. Never edit a released migration.
+4. Keep changes focused.
 
-CI (`.github/workflows/ci.yml`) runs lint, the test matrix (Python 3.10–3.13), a build, and a Docker build check on every PR — make sure these pass locally first.
+CI builds and tests on Java 25 with PostgreSQL 16. It runs an AI review of changed Java and JavaScript with ai-code-reviewers, and checks the Docker build.
 
-## What to contribute
+## Adding a built-in skill
 
-- **Bug fixes** — include a regression test where practical
-- **New built-in skills** — see [docs/EXTENDING.md](docs/EXTENDING.md#adding-a-new-built-in-skill) for the `SKILL.md` format and directory layout
-- **New MCP tools, transports, or origin checkers** — see the relevant sections of [docs/EXTENDING.md](docs/EXTENDING.md)
-- **Documentation** — fixes/clarifications to README or `docs/` are always welcome
-- **Roadmap items** — see [docs/ROADMAP.md](docs/ROADMAP.md); comment on or open an issue before starting larger work to avoid duplicate effort
+Add `src/main/resources/built-in-skills/<folder>/<skill-name>/SKILL.md` with YAML frontmatter (`name`, `description`, `version`, `tags`). Folders become tree folders, and the directory holding a `SKILL.md` becomes the skill. Built-ins are imported only when the first admin is created.
 
-## Commit & PR conventions
+## Front end
 
-- Write descriptive commit messages explaining *why*, not just *what*
-- Reference related issues in the PR description
-- Keep PRs reasonably small and reviewable; large features should be discussed in an issue first
-
-## Code style
-
-- Python 3.10+ idioms; type hints required (mypy strict mode)
-- Follow existing module boundaries — see [docs/EXTENDING.md](docs/EXTENDING.md#architecture-overview)
-- No unrelated formatting churn in functional PRs
-
-## Reporting issues
-
-Open a GitHub issue with steps to reproduce, expected vs. actual behavior, and your environment (Python version, OS, transport used). For security issues, avoid filing a public issue — contact the maintainers directly.
-
-## License
-
-By contributing, you agree your contributions are licensed under the project's MIT license.
+The browser code is plain ES modules in `src/main/resources/static/js` with no build step. The CSP allows only same-origin scripts, so don't add inline `<script>` or CDN links. Add libraries as WebJars in `pom.xml`.

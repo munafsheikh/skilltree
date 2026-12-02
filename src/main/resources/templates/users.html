@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Users')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: appbar}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <h1>Users</h1>
+    <section class="card">
+        <table class="data-table">
+            <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="u : ${users}">
+                <td th:text="${u.username}"></td>
+                <td th:text="${u.role}"></td>
+                <td th:text="${u.enabled ? 'Active' : 'Disabled'}"></td>
+                <td th:text="${#temporals.format(u.createdAt, 'yyyy-MM-dd')}"></td>
+                <td>
+                    <form method="post" th:action="@{/admin/users/{id}/enabled(id=${u.id})}"
+                          th:unless="${u.id == currentUser.id()}">
+                        <input type="hidden" name="enabled" th:value="${!u.enabled}">
+                        <button type="submit" class="small" th:classappend="${u.enabled} ? 'danger'"
+                                th:text="${u.enabled ? 'Disable' : 'Enable'}"></button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+    <section class="card">
+        <h2>Add user</h2>
+        <form method="post" th:action="@{/admin/users}" class="row-form">
+            <label>Username <input name="username" pattern="[A-Za-z0-9._\-]{3,64}" required autocomplete="off"></label>
+            <label>Password (12+) <input name="password" type="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+            <label>Role
+                <select name="role"><option value="USER">User</option><option value="ADMIN">Admin</option></select>
+            </label>
+            <button type="submit" class="primary">Add</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

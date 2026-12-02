@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: ${SKILLTREE_TEST_DB_URL:jdbc:postgresql://localhost:5432/skilltree_test}
+    username: ${SKILLTREE_DB_USER:skilltree}
+    password: ${SKILLTREE_DB_PASSWORD:skilltree}
+  thymeleaf:
+    cache: false
+
+skilltree:
+  # Test-only key. Never use outside tests.
+  master-key: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+  admin-username: ""
+  admin-password: ""
+  revisions-kept: 3

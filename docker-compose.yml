@@ -1,24 +1,36 @@
+# Local stack: PostgreSQL 16 + skilltree. Copy .env.example to .env and fill it in first.
 services:
-  skilltree:
-    build: .
-    image: skilltree-mcp:latest
-    container_name: skilltree
-    ports:
-      - "8080:8080"
+  db:
+    image: postgres:16
     environment:
-      - SKILLTREE_HOST=0.0.0.0
-      - SKILLTREE_PORT=8080
+      POSTGRES_DB: skilltree
+      POSTGRES_USER: skilltree
+      POSTGRES_PASSWORD: ${SKILLTREE_DB_PASSWORD:?set SKILLTREE_DB_PASSWORD in .env}
     volumes:
-      # Mount external skill trees
-      - ./skills:/app/skills:ro
-      # Persist install state
-      - skilltree-state:/root/.config/skilltree
-    restart: unless-stopped
+      - skilltree-db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/')"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
+      test: ["CMD", "pg_isready", "-U", "skilltree"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: skilltree:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SKILLTREE_DB_URL: jdbc:postgresql://db:5432/skilltree
+      SKILLTREE_DB_USER: skilltree
+      SKILLTREE_DB_PASSWORD: ${SKILLTREE_DB_PASSWORD}
+      SKILLTREE_MASTER_KEY: ${SKILLTREE_MASTER_KEY:?set SKILLTREE_MASTER_KEY in .env}
+      SKILLTREE_ADMIN_USERNAME: ${SKILLTREE_ADMIN_USERNAME:-admin}
+      SKILLTREE_ADMIN_PASSWORD: ${SKILLTREE_ADMIN_PASSWORD:-}
+      SKILLTREE_SECURE_COOKIES: ${SKILLTREE_SECURE_COOKIES:-false}
+    restart: unless-stopped
 
 volumes:
-  skilltree-state:
+  skilltree-db:

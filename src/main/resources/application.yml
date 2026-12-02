@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: skilltree
+  datasource:
+    url: ${SKILLTREE_DB_URL:jdbc:postgresql://localhost:5432/skilltree}
+    username: ${SKILLTREE_DB_USER:skilltree}
+    password: ${SKILLTREE_DB_PASSWORD:skilltree}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  thymeleaf:
+    cache: true
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${SKILLTREE_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SKILLTREE_SECURE_COOKIES:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+skilltree:
+  master-key: ${SKILLTREE_MASTER_KEY:}
+  admin-username: ${SKILLTREE_ADMIN_USERNAME:}
+  admin-password: ${SKILLTREE_ADMIN_PASSWORD:}
+  seed-built-ins: ${SKILLTREE_SEED_BUILT_INS:true}
+  revisions-kept: 100

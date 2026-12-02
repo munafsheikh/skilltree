@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Settings')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: appbar}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <h1>Settings</h1>
+
+    <section class="card" th:if="${newToken}">
+        <h2>Token created: <span th:text="${newTokenName}"></span></h2>
+        <p>Copy it now. It is stored only as a hash and will not be shown again.</p>
+        <div class="copy-row">
+            <input class="mono" readonly th:value="${newToken}" id="new-token" aria-label="New API token">
+            <button type="button" class="primary" data-copy="#new-token">Copy</button>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>API tokens</h2>
+        <p class="muted">Use a token for the REST API and MCP clients:
+            <code>Authorization: Bearer st_…</code>. MCP endpoint: <code>/mcp</code>.</p>
+        <table class="data-table" th:unless="${#lists.isEmpty(tokens)}">
+            <thead><tr><th>Name</th><th>Prefix</th><th>Created</th><th>Last used</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${tokens}">
+                <td th:text="${t.name}"></td>
+                <td class="mono" th:text="${t.tokenPrefix} + '…'"></td>
+                <td th:text="${#temporals.format(t.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                <td th:text="${t.lastUsedAt != null ? #temporals.format(t.lastUsedAt, 'yyyy-MM-dd HH:mm') : 'never'}"></td>
+                <td>
+                    <form method="post" th:action="@{/settings/tokens/{id}/revoke(id=${t.id})}" class="confirm-delete"
+                          th:attr="data-confirm='Revoke token \'' + ${t.name} + '\'? Clients using it stop working.'">
+                        <button type="submit" class="danger small">Revoke</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <form method="post" th:action="@{/settings/tokens}" class="row-form">
+            <label class="grow">Token name <input name="name" maxlength="64" placeholder="e.g. Claude Desktop" required></label>
+            <button type="submit" class="primary">Create token</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Change password</h2>
+        <form method="post" th:action="@{/settings/password}" class="stack narrow">
+            <label>Current password <input name="current" type="password" autocomplete="current-password" required></label>
+            <label>New password (12+ characters)
+                <input name="next" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+            <label>Confirm new password
+                <input name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+            <button type="submit" class="primary">Change password</button>
+        </form>
+    </section>
+</main>
+<script src="/js/confirm-forms.js"></script>
+</body>
+</html>

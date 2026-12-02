@@ -2,71 +2,53 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
     tags: ["v*"]
   pull_request:
-    branches: [main, master]
+    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  lint:
-    name: Lint
+  build:
+    name: Build & test (Java 25, PostgreSQL 16)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: skilltree_test
+          POSTGRES_USER: skilltree
+          POSTGRES_PASSWORD: skilltree
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U skilltree"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-java@v4
         with:
-          python-version: "3.13"
+          distribution: temurin
+          java-version: "25"
+          cache: maven
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install ruff==0.16.9
+      - name: Verify
+        run: ./mvnw -B -ntp verify
 
-      - name: Run ruff check
-        run: ruff check src tests
-
-      - name: Run ruff format check
-        run: ruff format --check src tests
-
-  test:
-    name: Test (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - uses: actions/upload-artifact@v4
         with:
-          python-version: ${{ matrix.python-version }}
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
-
-      - name: Run tests
-        run: pytest -v --cov=skilltree --cov-report=xml --cov-report=term
-
-      - name: Upload coverage
-        if: matrix.python-version == '3.13'
-        uses: codecov/codecov-action@v4
-        with:
-          files: ./coverage.xml
-          fail_ci_if_error: false
+          name: skilltree-jar
+          path: target/skilltree-*.jar
+          if-no-files-found: error
 
   review:
-    name: AI Code Review (Python)
+    name: AI Code Review (Java, JS)
     runs-on: ubuntu-latest
     if: "!startsWith(github.ref, 'refs/tags/')"
     permissions:
@@ -78,11 +60,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Review Python changes
+      - name: Review Java and JavaScript changes
         uses: munafsheikh/ai-code-reviewers/integrations/github@c70adb0df6751c9e360ec4ff6a9a2bdc20e29578 # v0.9.0
         with:
           profile: balanced
-          paths: "*.py"
+          paths: "*.java *.js"
           base-ref: ${{ github.event_name == 'push' && github.event.before || '' }}
 
       - name: Upload SARIF
@@ -92,114 +74,34 @@ jobs:
           sarif_file: acr-review/review.sarif
           category: ai-code-review
 
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    needs: [lint, test]
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: Install build dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install build hatch
-
-      - name: Build package
-        run: python -m build
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/
-          retention-days: 7
-
-  test-wheel:
-    name: Test Built Wheel
+  docker:
+    name: Docker build
     runs-on: ubuntu-latest
     needs: [build]
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: Download build artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist/
-
-      - name: Install wheel
-        run: |
-          python -m pip install --upgrade pip
-          pip install dist/*.whl
-
-      - name: Smoke test CLI
-        run: |
-          skilltree-mcp --help
-          skilltree-mcp list --format json > /dev/null
-          skilltree-mcp tree --scope built-in > /dev/null
-          skilltree-mcp search docker > /dev/null
-
-      - name: Smoke test MCP server initialization
-        run: |
-          python -c "
-          import asyncio
-          from skilltree.server import SkillTreeServer
-          async def main():
-              server = SkillTreeServer()
-              await server.initialize()
-              skills = server.registry.list_all()
-              print(f'Loaded {len(skills)} skills')
-              assert len(skills) > 0
-          asyncio.run(main())
-          "
-
-  docker:
-    name: Docker Build
-    runs-on: ubuntu-latest
-    needs: [lint, test]
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build Docker image
-        uses: docker/build-push-action@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
         with:
           context: .
           push: false
-          tags: skilltree-mcp:latest
+          tags: skilltree:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
   release:
     name: GitHub Release
     runs-on: ubuntu-latest
-    needs: [build, test-wheel]
+    needs: [build, docker]
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Download build artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          name: dist
+          name: skilltree-jar
           path: dist/
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
           generate_release_notes: true

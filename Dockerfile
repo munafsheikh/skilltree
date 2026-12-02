@@ -1,29 +1,19 @@
 # syntax=docker/dockerfile:1
-FROM python:3.13-slim AS builder
+FROM eclipse-temurin:25-jdk AS build
+WORKDIR /src
+COPY .mvn .mvn
+COPY mvnw pom.xml ./
+RUN ./mvnw -B -ntp -q dependency:go-offline
+COPY src src
+RUN ./mvnw -B -ntp -q -DskipTests package && cp target/skilltree-*.jar /skilltree.jar
 
+FROM eclipse-temurin:25-jre
+RUN useradd --system --uid 10001 skilltree
+USER skilltree
 WORKDIR /app
-RUN pip install --no-cache-dir uv
-
-COPY pyproject.toml README.md ./
-RUN mkdir -p src/skilltree && touch src/skilltree/__init__.py
-RUN uv pip install --system -e "."
-
-COPY . .
-RUN uv pip install --system -e "."
-
-# ---
-FROM python:3.13-slim AS runtime
-
-WORKDIR /app
-ENV PYTHONUNBUFFERED=1
-ENV SKILLTREE_HOST=0.0.0.0
+COPY --from=build /skilltree.jar app.jar
 ENV SKILLTREE_PORT=8080
-
-COPY --from=builder /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
-COPY --from=builder /usr/local/bin /usr/local/bin
-COPY --from=builder /app .
-
 EXPOSE 8080
-
-ENTRYPOINT ["skilltree-mcp"]
-CMD ["sse", "--host", "0.0.0.0", "--port", "8080"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

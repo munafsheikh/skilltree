@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Trees')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: appbar}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <h1>Your skill trees</h1>
+    </div>
+    <section class="tree-cards">
+        <article class="card tree-card" th:each="t : ${trees}">
+            <a class="tree-card-link" th:href="@{/trees/{id}(id=${t.id})}">
+                <h2 th:text="${t.name}">Tree</h2>
+                <p class="muted" th:text="${t.description ?: 'No description'}"></p>
+                <p class="mono small" th:text="${t.slug}"></p>
+            </a>
+            <form method="post" th:action="@{/trees/{id}/delete(id=${t.id})}" class="confirm-delete"
+                  th:attr="data-confirm='Delete tree \'' + ${t.name} + '\' with all its skills and secrets?'">
+                <button type="submit" class="danger small">Delete</button>
+            </form>
+        </article>
+        <p class="muted" th:if="${#lists.isEmpty(trees)}">No trees yet. Create your first one.</p>
+    </section>
+    <section class="card">
+        <h2>New tree</h2>
+        <form method="post" th:action="@{/trees}" class="row-form">
+            <label>Name <input name="name" maxlength="100" required></label>
+            <label class="grow">Description <input name="description" maxlength="500"></label>
+            <button type="submit" class="primary">Create</button>
+        </form>
+    </section>
+</main>
+<script src="/js/confirm-forms.js"></script>
+</body>
+</html>

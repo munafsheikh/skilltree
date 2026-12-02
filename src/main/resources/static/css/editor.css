@@ -1,0 +1,31 @@
+/* EasyMDE overrides. Loaded after easymde.min.css so these win without !important. */
+.EasyMDEContainer { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+.EasyMDEContainer .editor-toolbar { flex: none; }
+.EasyMDEContainer .CodeMirror { flex: 1 1 0; height: 0; min-height: 160px; }
+.EasyMDEContainer .CodeMirror-scroll { min-height: 0; }
+.EasyMDEContainer .editor-statusbar { flex: none; }
+.EasyMDEContainer .CodeMirror .cm-header { font-size: 1em !important; line-height: inherit; font-weight: 700; }
+.EasyMDEContainer .editor-toolbar { background: var(--panel); border-color: var(--line); border-radius: 8px 8px 0 0; opacity: 1; }
+.EasyMDEContainer .editor-toolbar button { color: var(--muted); border: 1px solid transparent; padding: 0; display: inline-block; }
+.EasyMDEContainer .editor-toolbar button:hover, .EasyMDEContainer .editor-toolbar button.active { background: var(--panel-2); border-color: var(--line); color: var(--text); }
+.EasyMDEContainer .editor-toolbar i.separator { border-left-color: var(--line); border-right-color: transparent; }
+.EasyMDEContainer .CodeMirror { background: var(--bg); color: var(--text); border-color: var(--line); font: 14px/1.55 var(--mono); }
+.EasyMDEContainer .CodeMirror-gutters { background: var(--panel); border-right-color: var(--line); }
+.EasyMDEContainer .CodeMirror-linenumber { color: #5c616c; }
+.EasyMDEContainer .CodeMirror-cursor { border-left-color: var(--gold); }
+.EasyMDEContainer .CodeMirror-selected, .EasyMDEContainer .CodeMirror-focused .CodeMirror-selected { background: rgba(201, 168, 76, 0.22); }
+.EasyMDEContainer .CodeMirror .cm-header { color: var(--gold); }
+.EasyMDEContainer .CodeMirror .cm-comment { background: rgba(255, 255, 255, 0.05); color: #c8c3b4; }
+.EasyMDEContainer .CodeMirror .cm-link, .EasyMDEContainer .CodeMirror .cm-url { color: var(--info); }
+.EasyMDEContainer .CodeMirror .cm-secret-ref { color: #17140a; background: var(--gold); border-radius: 3px; }
+.EasyMDEContainer .editor-preview, .EasyMDEContainer .editor-preview-side { background: var(--panel); color: var(--text); border-color: var(--line); }
+.EasyMDEContainer .editor-preview pre, .EasyMDEContainer .editor-preview-side pre { background: var(--bg); padding: 10px; border-radius: 6px; }
+.EasyMDEContainer .editor-statusbar { color: var(--muted); }
+.EasyMDEContainer .CodeMirror-fullscreen, .editor-toolbar.fullscreen, .editor-preview-side { z-index: 40; }
+.editor-toolbar.fullscreen { background: var(--panel); }
+
+
+/* Side-by-side keeps EasyMDE's own row layout. */
+.EasyMDEContainer.sided--no-fullscreen { flex-direction: row; }
+.EasyMDEContainer.sided--no-fullscreen .CodeMirror,
+.EasyMDEContainer.sided--no-fullscreen .editor-preview-side { height: auto; flex: 1 1 50%; }

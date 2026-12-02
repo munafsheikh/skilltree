@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head(${tree.name})}"></head>
+<body class="workspace-body">
+<header th:replace="~{fragments/layout :: appbar}"></header>
+
+<main id="workspace" class="workspace"
+      th:attr="data-tree-id=${tree.id},data-tree-slug=${tree.slug},data-tree-name=${tree.name}">
+
+    <aside class="sidebar" aria-label="Skill tree">
+        <div class="sidebar-head">
+            <h1 class="tree-title" th:text="${tree.name}">Tree</h1>
+            <div class="sidebar-actions">
+                <button type="button" class="icon-btn" id="new-skill" title="New skill (in selected folder)">
+                    <span class="i i-skill-add" aria-hidden="true"></span><span class="sr-only">New skill</span></button>
+                <button type="button" class="icon-btn" id="new-folder" title="New folder (in selected folder)">
+                    <span class="i i-folder-add" aria-hidden="true"></span><span class="sr-only">New folder</span></button>
+                <button type="button" class="icon-btn" id="expand-all" title="Expand all">
+                    <span class="i i-expand" aria-hidden="true"></span><span class="sr-only">Expand all</span></button>
+                <button type="button" class="icon-btn" id="collapse-all" title="Collapse all">
+                    <span class="i i-collapse" aria-hidden="true"></span><span class="sr-only">Collapse all</span></button>
+            </div>
+        </div>
+        <input type="search" id="tree-filter" class="tree-filter" placeholder="Filter skills…  ( / )"
+               aria-label="Filter skills" autocomplete="off">
+        <div id="tree" class="tree" role="tree" tabindex="0" aria-label="Folders and skills"></div>
+        <p class="sidebar-foot muted small" id="tree-stats" aria-live="polite"></p>
+        <p class="sidebar-hint muted small">Drag to move · F2 rename · Del delete · Alt+↑/↓ reorder · right-click for more</p>
+    </aside>
+
+    <section class="main-panel">
+        <nav class="tabs" role="tablist" aria-label="Tree sections">
+            <button type="button" role="tab" id="tab-editor" aria-controls="panel-editor" aria-selected="true">Editor</button>
+            <button type="button" role="tab" id="tab-secrets" aria-controls="panel-secrets" aria-selected="false">Secrets</button>
+            <button type="button" role="tab" id="tab-connect" aria-controls="panel-connect" aria-selected="false">Connect</button>
+        </nav>
+
+        <div id="panel-editor" role="tabpanel" aria-labelledby="tab-editor" class="tabpanel editor-panel">
+            <div id="editor-empty" class="empty-state">
+                <h2>Pick a skill</h2>
+                <p class="muted">Select a skill in the tree to edit it, or create a new one.</p>
+            </div>
+            <div id="editor-wrap" class="editor-wrap" hidden>
+                <div class="editor-head">
+                    <div class="crumbs" id="editor-path" aria-label="Skill path"></div>
+                    <span class="status-pill" id="editor-status" role="status" aria-live="polite">Saved</span>
+                    <div class="editor-actions">
+                        <button type="button" id="btn-undo" title="Undo (Ctrl+Z)" disabled>
+                            <span class="i i-undo" aria-hidden="true"></span>Undo</button>
+                        <button type="button" id="btn-redo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" disabled>
+                            <span class="i i-redo" aria-hidden="true"></span>Redo</button>
+                        <div class="menu-wrap">
+                            <button type="button" id="btn-secret" aria-haspopup="menu" aria-expanded="false"
+                                    title="Insert a secret reference">
+                                <span class="i i-key" aria-hidden="true"></span>Secret</button>
+                            <div class="menu" id="secret-menu" role="menu" hidden></div>
+                        </div>
+                        <div class="menu-wrap">
+                            <button type="button" id="btn-history" aria-haspopup="menu" aria-expanded="false"
+                                    title="Revision history">
+                                <span class="i i-history" aria-hidden="true"></span>History</button>
+                            <div class="menu menu-wide" id="history-menu" role="menu" hidden></div>
+                        </div>
+                        <button type="button" id="btn-save" class="primary" title="Save (Ctrl+S)" disabled>
+                            <span class="i i-save" aria-hidden="true"></span>Save</button>
+                    </div>
+                </div>
+                <div class="warn-bar" id="secret-warning" role="alert" hidden></div>
+                <textarea id="editor" aria-label="Skill file"></textarea>
+            </div>
+        </div>
+
+        <div id="panel-secrets" role="tabpanel" aria-labelledby="tab-secrets" class="tabpanel" hidden>
+            <div class="card">
+                <h2>Secrets for this tree</h2>
+                <p class="muted">Values are encrypted at rest and never shown again after saving. Reference one in a
+                    skill file as <code>${{ secrets.NAME }}</code>; MCP and API clients receive the value when they
+                    read the skill.</p>
+                <table class="data-table" id="secrets-table">
+                    <thead><tr><th>Name</th><th>Used by</th><th>Updated</th><th></th></tr></thead>
+                    <tbody></tbody>
+                </table>
+                <p class="muted" id="secrets-empty" hidden>No secrets yet.</p>
+            </div>
+            <div class="card">
+                <h2 id="secret-form-title">Add a secret</h2>
+                <form id="secret-form" class="stack narrow" autocomplete="off">
+                    <label>Name <input name="name" id="secret-name" required pattern="[A-Z][A-Z0-9_]{0,63}"
+                                       placeholder="API_KEY" class="mono"
+                                       title="UPPER_SNAKE_CASE: a letter, then letters, digits or _"></label>
+                    <label>Value
+                        <span class="input-with-btn">
+                            <input name="value" id="secret-value" type="password" required maxlength="16384"
+                                   autocomplete="new-password" spellcheck="false">
+                            <button type="button" id="secret-reveal" class="small" aria-pressed="false">Show</button>
+                        </span>
+                    </label>
+                    <div class="row">
+                        <button type="submit" class="primary">Save secret</button>
+                        <button type="reset" class="small">Clear</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="panel-connect" role="tabpanel" aria-labelledby="tab-connect" class="tabpanel" hidden>
+            <div class="card">
+                <h2>Use this tree from an MCP client</h2>
+                <ol class="steps">
+                    <li>Create an API token under <a href="/settings">Settings</a>.</li>
+                    <li>Add a Streamable HTTP MCP server pointing at <code id="mcp-url">/mcp</code> with header
+                        <code>Authorization: Bearer &lt;token&gt;</code>.</li>
+                    <li>Ask for skills by tree slug: <code th:text="${tree.slug}">slug</code>.</li>
+                </ol>
+                <p class="muted">Example client config:</p>
+                <pre class="code" id="mcp-config"></pre>
+                <button type="button" data-copy="#mcp-config" class="small">Copy config</button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div id="context-menu" class="menu context-menu" role="menu" hidden></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<link rel="stylesheet" href="/webjars/easymde/dist/easymde.min.css">
+<link rel="stylesheet" href="/webjars/font-awesome/css/font-awesome.min.css">
+<link rel="stylesheet" href="/css/editor.css">
+<script src="/webjars/dompurify/dist/purify.min.js"></script>
+<script src="/webjars/easymde/dist/easymde.min.js"></script>
+<script type="module" src="/js/workspace.js"></script>
+</body>
+</html>

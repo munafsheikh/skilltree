@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <title th:text="${title} + ' · skilltree'">skilltree</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header th:fragment="appbar" class="appbar">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>skilltree</a>
+    <nav class="appnav" th:if="${currentUser != null}" aria-label="Main">
+        <a href="/">Trees</a>
+        <a href="/settings">Settings</a>
+        <a href="/admin/users" th:if="${currentUser.admin}">Users</a>
+        <form method="post" action="/logout" class="inline">
+            <button type="submit" class="linklike" th:text="'Sign out ' + ${currentUser.username}">Sign out</button>
+        </form>
+    </nav>
+</header>
+<div th:fragment="flash" class="flash-area">
+    <p class="flash notice" th:if="${notice}" th:text="${notice}" role="status"></p>
+    <p class="flash error" th:if="${error}" th:text="${error}" role="alert"></p>
+</div>
+</body>
+</html>
