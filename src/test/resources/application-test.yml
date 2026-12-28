@@ -12,3 +12,6 @@ skilltree:
   admin-username: ""
   admin-password: ""
   revisions-kept: 3
+  git-allow-file: true
+  # Lets the rotation test decrypt a row sealed with an older key.
+  previous-master-keys: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA="

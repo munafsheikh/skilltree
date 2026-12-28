@@ -30,7 +30,7 @@ class SkillAndSecretTest {
     @BeforeEach
     void setUp() {
         owner = TestSupport.newUser(users);
-        treeId = trees.create(owner.getId(), "T", null).getId();
+        treeId = trees.create(owner.getId(), "T", null).id();
         skillId = nodes.create(owner.getId(), owner.getUsername(), treeId, null, TreeNode.Kind.SKILL, "deploy",
                 "v0").id();
     }

@@ -33,11 +33,22 @@ public class TokenService {
         this.users = users;
     }
 
+    public record Authenticated(AppUser user, ApiToken.Scope scope) {
+    }
+
     public record Issued(ApiToken token, String plaintext) {
     }
 
     @Transactional
     public Issued issue(Long userId, String name) {
+        return issue(userId, name, ApiToken.Scope.WRITE, null);
+    }
+
+    @Transactional
+    public Issued issue(Long userId, String name, ApiToken.Scope scope, Integer expiresInDays) {
+        if (expiresInDays != null && (expiresInDays < 1 || expiresInDays > 3650)) {
+            throw new BadRequestException("Expiry must be between 1 and 3650 days");
+        }
         String label = name == null ? "" : name.strip();
         if (label.isEmpty() || label.length() > 64) {
             throw new BadRequestException("Token name must be 1-64 characters");
@@ -47,22 +58,24 @@ public class TokenService {
         random.nextBytes(raw);
         String plaintext = PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
         ApiToken token = tokens.save(new ApiToken(user, label, hash(plaintext), plaintext.substring(0, 10)));
+        token.restrict(scope, expiresInDays == null ? null : Instant.now().plus(Duration.ofDays(expiresInDays)));
         return new Issued(token, plaintext);
     }
 
     @Transactional
-    public Optional<AppUser> authenticate(String plaintext) {
+    public Optional<Authenticated> authenticate(String plaintext) {
         if (plaintext == null || !plaintext.startsWith(PREFIX) || plaintext.length() > 100) {
             return Optional.empty();
         }
         return tokens.findByTokenHashAndRevokedFalse(hash(plaintext))
                 .filter(t -> t.getUser().isEnabled())
+                .filter(t -> t.getExpiresAt() == null || t.getExpiresAt().isAfter(Instant.now()))
                 .map(t -> {
                     Instant now = Instant.now();
                     if (t.getLastUsedAt() == null || t.getLastUsedAt().plus(LAST_USED_GRANULARITY).isBefore(now)) {
                         t.setLastUsedAt(now);
                     }
-                    return t.getUser();
+                    return new Authenticated(t.getUser(), t.getScope());
                 });
     }
 

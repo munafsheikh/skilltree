@@ -40,8 +40,8 @@ public class Bootstrap implements ApplicationRunner {
         log.info("Created admin user '{}'", admin.getUsername());
         if (props.seedBuiltIns()) {
             var tree = trees.create(admin.getId(), "Built-in skills", "Skills bundled with skilltree");
-            int count = importer.importInto(admin.getId(), admin.getUsername(), tree.getId());
-            log.info("Imported {} built-in skills into '{}'", count, tree.getName());
+            int count = importer.importInto(admin.getId(), admin.getUsername(), tree.id()).created();
+            log.info("Imported {} built-in skills into '{}'", count, tree.name());
         }
     }
 

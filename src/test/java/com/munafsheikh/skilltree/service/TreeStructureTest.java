@@ -27,7 +27,7 @@ class TreeStructureTest {
     @BeforeEach
     void setUp() {
         owner = TestSupport.newUser(users);
-        treeId = trees.create(owner.getId(), "Ops", null).getId();
+        treeId = trees.create(owner.getId(), "Ops", null).id();
     }
 
     private NodeView create(Long parent, com.munafsheikh.skilltree.domain.TreeNode.Kind kind, String name) {
@@ -104,12 +104,12 @@ class TreeStructureTest {
 
     @Test
     void slugsStayUniquePerOwner() {
-        assertThat(trees.create(owner.getId(), "Ops", null).getSlug()).isEqualTo("ops-2");
+        assertThat(trees.create(owner.getId(), "Ops", null).slug()).isEqualTo("ops-2");
     }
 
     @Test
     void importsTheBundledSkills() throws Exception {
-        int count = importer.importInto(owner.getId(), owner.getUsername(), treeId);
+        int count = importer.importInto(owner.getId(), owner.getUsername(), treeId).created();
         assertThat(count).isEqualTo(41);
         assertThat(nodes.findByPath(treeId, "devops/docker")).isPresent();
     }

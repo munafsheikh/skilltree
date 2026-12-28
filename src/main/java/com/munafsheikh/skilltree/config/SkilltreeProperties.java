@@ -1,5 +1,6 @@
 package com.munafsheikh.skilltree.config;
 
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -17,9 +18,14 @@ public record SkilltreeProperties(
         String adminUsername,
         String adminPassword,
         boolean seedBuiltIns,
-        int revisionsKept) {
+        int revisionsKept,
+        List<String> previousMasterKeys,
+        List<String> gitAllowedHosts,
+        boolean gitAllowFile) {
 
     public SkilltreeProperties {
+        previousMasterKeys = previousMasterKeys == null ? List.of() : previousMasterKeys;
+        gitAllowedHosts = gitAllowedHosts == null ? List.of() : gitAllowedHosts;
         if (revisionsKept <= 0) {
             revisionsKept = 100;
         }

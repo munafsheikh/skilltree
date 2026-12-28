@@ -1,6 +1,7 @@
 package com.munafsheikh.skilltree.web.ui;
 
 import com.munafsheikh.skilltree.security.SkilltreeUser;
+import com.munafsheikh.skilltree.service.ForbiddenException;
 import com.munafsheikh.skilltree.service.NotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,6 +16,12 @@ public class UiModel {
     @ModelAttribute("currentUser")
     SkilltreeUser currentUser(@AuthenticationPrincipal SkilltreeUser user) {
         return user;
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    String forbidden() {
+        return "not-found";
     }
 
     @ExceptionHandler(NotFoundException.class)

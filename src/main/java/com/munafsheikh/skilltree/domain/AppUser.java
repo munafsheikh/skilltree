@@ -36,6 +36,16 @@ public class AppUser {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    /** Bumped to end a user's existing sessions. */
+    @Column(name = "auth_epoch", nullable = false)
+    private int authEpoch;
+
+    @Column(name = "oidc_issuer")
+    private String oidcIssuer;
+
+    @Column(name = "oidc_subject")
+    private String oidcSubject;
+
     protected AppUser() {
     }
 
@@ -71,6 +81,23 @@ public class AppUser {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public int getAuthEpoch() {
+        return authEpoch;
+    }
+
+    public void endSessions() {
+        authEpoch++;
+    }
+
+    public boolean hasOidcIdentity() {
+        return oidcSubject != null;
+    }
+
+    public void linkOidc(String issuer, String subject) {
+        this.oidcIssuer = issuer;
+        this.oidcSubject = subject;
     }
 
     public Instant getCreatedAt() {

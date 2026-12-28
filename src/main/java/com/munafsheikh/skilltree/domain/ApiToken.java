@@ -2,6 +2,8 @@ package com.munafsheikh.skilltree.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -14,6 +16,9 @@ import java.time.Instant;
 @Entity
 @Table(name = "api_tokens")
 public class ApiToken {
+
+    /** READ: no changes. WRITE: REST changes. AGENT_WRITE: REST changes and the MCP write tools. */
+    public enum Scope { READ, WRITE, AGENT_WRITE }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,6 +46,13 @@ public class ApiToken {
     @Column(nullable = false)
     private boolean revoked;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private Scope scope = Scope.WRITE;
+
+    @Column(name = "expires_at")
+    private Instant expiresAt;
+
     protected ApiToken() {
     }
 
@@ -49,6 +61,19 @@ public class ApiToken {
         this.name = name;
         this.tokenHash = tokenHash;
         this.tokenPrefix = tokenPrefix;
+    }
+
+    public void restrict(Scope scope, Instant expiresAt) {
+        this.scope = scope;
+        this.expiresAt = expiresAt;
+    }
+
+    public Scope getScope() {
+        return scope;
+    }
+
+    public Instant getExpiresAt() {
+        return expiresAt;
     }
 
     public Long getId() {

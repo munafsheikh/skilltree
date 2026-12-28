@@ -9,5 +9,7 @@ public interface TreeSecretRepository extends JpaRepository<TreeSecret, Long> {
 
     List<TreeSecret> findByTreeIdOrderByNameAsc(Long treeId);
 
+    List<TreeSecret> findByKeyIdNot(String keyId);
+
     Optional<TreeSecret> findByTreeIdAndName(Long treeId, String name);
 }

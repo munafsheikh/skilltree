@@ -3,6 +3,7 @@ package com.munafsheikh.skilltree.web.api;
 import com.munafsheikh.skilltree.crypto.SecretCipher;
 import com.munafsheikh.skilltree.service.BadRequestException;
 import com.munafsheikh.skilltree.service.ConflictException;
+import com.munafsheikh.skilltree.service.ForbiddenException;
 import com.munafsheikh.skilltree.service.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +23,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     ProblemDetail notFound(NotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    ProblemDetail forbidden(ForbiddenException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
     @ExceptionHandler(ConflictException.class)

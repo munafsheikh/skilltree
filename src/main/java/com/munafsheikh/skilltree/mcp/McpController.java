@@ -59,7 +59,7 @@ public class McpController {
             Object result = switch (method) {
                 case "initialize" -> initialize(params);
                 case "ping" -> Map.of();
-                case "tools/list" -> Map.of("tools", McpTools.DEFINITIONS);
+                case "tools/list" -> Map.of("tools", McpTools.definitions(user));
                 case "tools/call" -> tools.call(user, params.path("name").asString(""), params.path("arguments"));
                 case "resources/list" -> Map.of("resources", tools.resources(user));
                 case "resources/read" -> Map.of("contents", List.of(tools.read(user, params.path("uri").asString(""))));

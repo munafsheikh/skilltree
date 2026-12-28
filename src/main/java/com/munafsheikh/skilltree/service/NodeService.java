@@ -46,13 +46,24 @@ public class NodeService {
 
     @Transactional(readOnly = true)
     public TreeNode require(Long ownerId, Long nodeId) {
-        return nodes.findOwned(nodeId, ownerId).orElseThrow(() -> new NotFoundException("Node"));
+        return require(ownerId, nodeId, Access.READ);
+    }
+
+    @Transactional(readOnly = true)
+    public TreeNode require(Long userId, Long nodeId, Access needed) {
+        TreeNode node = nodes.findWithTree(nodeId).orElseThrow(() -> new NotFoundException("Node"));
+        try {
+            trees.require(userId, node.getTree().getId(), needed);
+        } catch (NotFoundException e) {
+            throw new NotFoundException("Node");
+        }
+        return node;
     }
 
     @Transactional
     public NodeView create(Long ownerId, String username, Long treeId, Long parentId, TreeNode.Kind kind,
                            String name, String content) {
-        SkillTree tree = trees.require(ownerId, treeId);
+        SkillTree tree = trees.require(ownerId, treeId, Access.WRITE);
         String clean = Names.node(name);
         if (kind == null) {
             throw new BadRequestException("kind must be FOLDER or SKILL");
@@ -72,7 +83,7 @@ public class NodeService {
 
     @Transactional
     public NodeView rename(Long ownerId, Long nodeId, String name) {
-        TreeNode node = require(ownerId, nodeId);
+        TreeNode node = require(ownerId, nodeId, Access.WRITE);
         String clean = Names.node(name);
         ensureUniqueName(nodes.findSiblings(node.getTree().getId(), node.getParentId()), clean, node.getId());
         node.setName(clean);
@@ -85,7 +96,7 @@ public class NodeService {
      */
     @Transactional
     public NodeView move(Long ownerId, Long nodeId, Long newParentId, Integer position) {
-        TreeNode node = require(ownerId, nodeId);
+        TreeNode node = require(ownerId, nodeId, Access.WRITE);
         Long treeId = node.getTree().getId();
         requireFolderParent(treeId, newParentId);
         Map<Long, TreeNode> byId = nodes.findByTree(treeId).stream()
@@ -115,7 +126,7 @@ public class NodeService {
 
     @Transactional
     public void delete(Long ownerId, Long nodeId) {
-        TreeNode node = require(ownerId, nodeId);
+        TreeNode node = require(ownerId, nodeId, Access.WRITE);
         Long treeId = node.getTree().getId();
         Long parentId = node.getParentId();
         nodes.delete(node);

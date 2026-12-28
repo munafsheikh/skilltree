@@ -40,6 +40,7 @@ public class SkillService {
     @Transactional
     public SkillView save(Long ownerId, String username, Long skillId, String content, long expectedVersion) {
         TreeNode skill = requireSkill(ownerId, skillId);
+        nodeService.require(ownerId, skillId, Access.WRITE);
         String body = content == null ? "" : content;
         NodeService.checkSize(body);
         if (skill.getVersion() == expectedVersion && body.equals(skill.getContent())) {
@@ -70,6 +71,18 @@ public class SkillService {
         return revisions.findByNodeIdAndRevision(skillId, revision)
                 .map(SkillRevision::getContent)
                 .orElseThrow(() -> new NotFoundException("Revision"));
+    }
+
+    /** Saves an old revision's content as a new one, so nothing is lost. */
+    @Transactional
+    public SkillView restore(Long userId, String username, Long skillId, int revision, long expectedVersion) {
+        return save(userId, username, skillId, revisionContent(userId, skillId, revision), expectedVersion);
+    }
+
+    /** Line diff from {@code revision} to the current content. */
+    @Transactional(readOnly = true)
+    public List<LineDiff.Line> diff(Long userId, Long skillId, int revision) {
+        return LineDiff.diff(revisionContent(userId, skillId, revision), requireSkill(userId, skillId).getContent());
     }
 
     @Transactional(readOnly = true)

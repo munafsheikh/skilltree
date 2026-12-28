@@ -45,7 +45,7 @@ class SecurityTest {
     void setUp() {
         owner = TestSupport.newUser(users);
         principal = SkilltreeUser.forToken(owner);
-        treeId = trees.create(owner.getId(), "Mine", null).getId();
+        treeId = trees.create(owner.getId(), "Mine", null).id();
     }
 
     @Test
