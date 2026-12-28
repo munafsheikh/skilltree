@@ -6,12 +6,14 @@
     <h1><span class="brand-mark" aria-hidden="true"></span>skilltree</h1>
     <p class="flash error" th:if="${param.error}" role="alert">Wrong username or password.</p>
     <p class="flash error" th:if="${param.locked}" role="alert">Too many failed attempts. Try again in 15 minutes.</p>
+    <p class="flash error" th:if="${param.sso_error}" role="alert">Single sign-on failed, or no account is linked to it.</p>
     <p class="flash notice" th:if="${param.logout}" role="status">You have been signed out.</p>
     <form method="post" th:action="@{/login}" class="stack">
         <label>Username <input name="username" autocomplete="username" required autofocus></label>
         <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
         <button type="submit" class="primary">Sign in</button>
     </form>
+    <p th:if="${ssoEnabled}"><a href="/oauth2/authorization/sso">Sign in with single sign-on</a></p>
 </main>
 </body>
 </html>

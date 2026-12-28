@@ -20,8 +20,8 @@ public interface TreeNodeRepository extends JpaRepository<TreeNode, Long> {
             order by n.position, lower(n.name)""")
     List<TreeNode> findSiblings(@Param("treeId") Long treeId, @Param("parentId") Long parentId);
 
-    @Query("select n from TreeNode n join fetch n.tree t where n.id = :id and t.owner.id = :ownerId")
-    Optional<TreeNode> findOwned(@Param("id") Long id, @Param("ownerId") Long ownerId);
+    @Query("select n from TreeNode n join fetch n.tree t join fetch t.owner where n.id = :id")
+    Optional<TreeNode> findWithTree(@Param("id") Long id);
 
     /** Compare-and-set content save. Returns 0 when the caller's version is stale. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
@@ -33,13 +33,15 @@ public interface TreeNodeRepository extends JpaRepository<TreeNode, Long> {
 
     @Query(value = """
             select n.id from tree_nodes n join skill_trees t on t.id = n.tree_id
-            where t.owner_id = :ownerId and n.kind = 'SKILL'
+            where (t.owner_id = :ownerId
+                   or exists (select 1 from tree_shares s where s.tree_id = t.id and s.user_id = :ownerId))
+              and n.kind = 'SKILL'
               and (:treeId is null or n.tree_id = :treeId)
               and (to_tsvector('english', n.name || ' ' || coalesce(n.content, '')) @@ plainto_tsquery('english', :q)
-                   or n.name ilike '%' || :q || '%')
+                   or n.name ilike '%' || :like || '%' escape '\\')
             order by ts_rank(to_tsvector('english', n.name || ' ' || coalesce(n.content, '')),
                              plainto_tsquery('english', :q)) desc, n.name
             limit :limit""", nativeQuery = true)
     List<Long> search(@Param("ownerId") Long ownerId, @Param("treeId") Long treeId,
-                      @Param("q") String q, @Param("limit") int limit);
+                      @Param("q") String q, @Param("like") String like, @Param("limit") int limit);
 }

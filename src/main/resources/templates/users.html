@@ -22,6 +22,17 @@
                         <button type="submit" class="small" th:classappend="${u.enabled} ? 'danger'"
                                 th:text="${u.enabled ? 'Disable' : 'Enable'}"></button>
                     </form>
+                    <form method="post" th:action="@{/admin/users/{id}/password(id=${u.id})}" class="row-form"
+                          th:unless="${u.id == currentUser.id()}">
+                        <input name="password" type="password" minlength="12" maxlength="128" required
+                               autocomplete="new-password" placeholder="New password" aria-label="New password">
+                        <button type="submit" class="small">Reset password</button>
+                    </form>
+                    <form method="post" th:action="@{/admin/users/{id}/delete(id=${u.id})}" class="confirm-delete"
+                          th:unless="${u.id == currentUser.id()}"
+                          th:attr="data-confirm='Delete ' + ${u.username} + ' with all their trees and secrets?'">
+                        <button type="submit" class="danger small">Delete</button>
+                    </form>
                 </td>
             </tr>
             </tbody>
@@ -39,5 +50,6 @@
         </form>
     </section>
 </main>
+<script src="/js/confirm-forms.js"></script>
 </body>
 </html>

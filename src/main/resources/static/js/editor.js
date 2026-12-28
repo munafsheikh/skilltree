@@ -1,12 +1,13 @@
 // Skill file editor: EasyMDE (CodeMirror 5) with save, undo/redo, dirty tracking, conflict handling,
 // revision history and secret references.
 import { api } from './api.js';
-import { el, toast, choiceDialog } from './ui.js';
+import { el, toast, choiceDialog, diffDialog } from './ui.js';
 
 const SECRET_RE = /\$\{\{\s*secrets\.([A-Z][A-Z0-9_]*)\s*\}\}/g;
 
 export class SkillEditor {
-  constructor({ getSecretNames, onSaved, onManageSecrets }) {
+  constructor({ getSecretNames, onSaved, onManageSecrets, readOnly = false }) {
+    this.readOnly = readOnly;
     this.getSecretNames = getSecretNames;
     this.onSaved = onSaved;
     this.onManageSecrets = onManageSecrets;
@@ -53,6 +54,10 @@ export class SkillEditor {
       shortcuts: { toggleSideBySide: null, toggleFullScreen: null },
     });
     this.cm = this.mde.codemirror;
+    if (readOnly) {
+      this.cm.setOption('readOnly', true);
+      for (const b of [this.btnSave, this.btnUndo, this.btnRedo, this.btnSecret]) b.hidden = true;
+    }
     new ResizeObserver(() => this.cm.refresh()).observe(this.wrap);
     this.cm.addOverlay({
       token(stream) {
@@ -133,8 +138,9 @@ export class SkillEditor {
   }
 
   refreshSecretWarnings() {
-    if (!this.skill) return;
-    const known = new Set(this.getSecretNames());
+    const names = this.getSecretNames();
+    if (!this.skill || !names) return;
+    const known = new Set(names);
     const missing = [...new Set([...this.cm.getValue().matchAll(SECRET_RE)].map((m) => m[1]))]
       .filter((n) => !known.has(n));
     if (missing.length === 0) {
@@ -294,7 +300,7 @@ export class SkillEditor {
   }
 
   #buildSecretMenu() {
-    const names = this.getSecretNames();
+    const names = this.getSecretNames() ?? [];
     const insert = (name) => {
       this.#closeMenu(this.secretMenu, this.btnSecret);
       this.cm.replaceSelection(`\${{ secrets.${name} }}`);
@@ -326,12 +332,36 @@ export class SkillEditor {
     const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
     this.historyMenu.replaceChildren(
       el('p', { class: 'muted small menu-note', text: 'Loading a revision replaces the editor text. Undo reverses it; Save keeps it.' }),
-      ...revisions.map((r) => el('button', {
-        type: 'button', role: 'menuitem', disabled: r.revision === this.skill.version && !this.isDirty(),
-        onclick: () => this.#loadRevision(r.revision),
-      },
-      el('span', { text: `v${r.revision}${r.revision === this.skill.version ? ' (current)' : ''}` }),
-      el('span', { class: 'muted small', text: `${fmt.format(new Date(r.createdAt))} · ${r.createdBy}` }))));
+      ...revisions.map((r) => {
+        const current = r.revision === this.skill.version;
+        return el('div', { class: 'revision' },
+          el('button', {
+            type: 'button', role: 'menuitem', disabled: this.readOnly || (current && !this.isDirty()),
+            onclick: () => this.#loadRevision(r.revision),
+          },
+          el('span', { text: `v${r.revision}${current ? ' (current)' : ''}` }),
+          el('span', { class: 'muted small', text: `${fmt.format(new Date(r.createdAt))} · ${r.createdBy}` })),
+          current ? null : el('button', {
+            type: 'button', role: 'menuitem', class: 'revision-diff', text: 'Diff',
+            'aria-label': `Compare v${r.revision} with current`, onclick: () => this.#showDiff(r.revision),
+          }));
+      }));
+  }
+
+  /** Shows what changed since a revision, with the option to restore it as a new version. */
+  async #showDiff(revision) {
+    this.#closeMenu(this.historyMenu, this.btnHistory);
+    try {
+      const lines = await api('GET', `/api/skills/${this.skill.id}/revisions/${revision}/diff`);
+      const restore = await diffDialog(`Changes since v${revision}`, lines, !this.readOnly);
+      if (!restore || !await this.confirmLeave()) return;
+      const restored = await api('POST', `/api/skills/${this.skill.id}/revisions/${revision}/restore`,
+        { version: this.skill.version });
+      this.#show({ ...this.skill, ...restored });
+      toast(`Restored v${revision} as v${restored.version}`, 'success');
+    } catch (e) {
+      toast(e.message, 'error', 6000);
+    }
   }
 
   async #loadRevision(revision) {

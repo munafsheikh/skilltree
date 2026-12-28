@@ -8,6 +8,12 @@ final class RequestPaths {
     private RequestPaths() {
     }
 
+    static boolean isStatic(HttpServletRequest request) {
+        String path = of(request);
+        return path.startsWith("/css/") || path.startsWith("/js/") || path.startsWith("/webjars/")
+                || path.equals("/favicon.svg");
+    }
+
     static String of(HttpServletRequest request) {
         String uri = request.getRequestURI();
         String context = request.getContextPath();

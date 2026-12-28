@@ -1,7 +1,7 @@
 package com.munafsheikh.skilltree.service;
 
 import com.munafsheikh.skilltree.domain.SkillRevision;
-import com.munafsheikh.skilltree.domain.SkillTree;
+import com.munafsheikh.skilltree.domain.SecretAudit;
 import com.munafsheikh.skilltree.domain.TreeNode;
 import com.munafsheikh.skilltree.domain.TreeSecret;
 import java.time.Instant;
@@ -14,9 +14,25 @@ public final class Views {
     private Views() {
     }
 
-    public record TreeView(Long id, String name, String slug, String description, Instant updatedAt) {
-        public static TreeView of(SkillTree t) {
-            return new TreeView(t.getId(), t.getName(), t.getSlug(), t.getDescription(), t.getUpdatedAt());
+    public record TreeView(Long id, String name, String handle, String description, Instant updatedAt,
+                           Access access, String owner) {
+        /** The name used in MCP calls: the slug, or {@code owner~slug} for a shared tree. */
+        @com.fasterxml.jackson.annotation.JsonProperty("slug")
+        public String slug() {
+            return handle;
+        }
+    }
+
+    public record ShareView(String username, String role) {
+    }
+
+    public record ImportResult(int created, int updated, int skipped) {
+    }
+
+    public record AuditView(String username, String action, String secretName, String via, Instant createdAt) {
+        public static AuditView of(SecretAudit a) {
+            return new AuditView(a.getUsername(), a.getAction().name(), a.getSecretName(), a.getVia(),
+                    a.getCreatedAt());
         }
     }
 
@@ -40,7 +56,8 @@ public final class Views {
         }
     }
 
-    public record RenderedSkill(Long id, String path, String content, Set<String> missingSecrets) {
+    public record RenderedSkill(Long id, String path, String content, Set<String> missingSecrets,
+                                boolean secretsWithheld) {
     }
 
     static NodeView node(TreeNode n, String path) {

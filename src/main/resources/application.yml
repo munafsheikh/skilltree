@@ -45,3 +45,12 @@ skilltree:
   admin-password: ${SKILLTREE_ADMIN_PASSWORD:}
   seed-built-ins: ${SKILLTREE_SEED_BUILT_INS:true}
   revisions-kept: 100
+  # Comma-separated. Old keys used only to decrypt; secrets are re-encrypted with the current key at startup.
+  previous-master-keys: ${SKILLTREE_PREVIOUS_MASTER_KEYS:}
+  git-allowed-hosts: ${SKILLTREE_GIT_ALLOWED_HOSTS:github.com,gitlab.com,bitbucket.org}
+  git-allow-file: false
+  oidc:
+    issuer: ${SKILLTREE_OIDC_ISSUER:}
+    client-id: ${SKILLTREE_OIDC_CLIENT_ID:}
+    client-secret: ${SKILLTREE_OIDC_CLIENT_SECRET:}
+    auto-create: ${SKILLTREE_OIDC_AUTO_CREATE:false}

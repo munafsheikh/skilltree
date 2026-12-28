@@ -1,7 +1,9 @@
 package com.munafsheikh.skilltree.security;
 
+import com.munafsheikh.skilltree.repo.AppUserRepository;
 import com.munafsheikh.skilltree.service.TokenService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -11,12 +13,14 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -63,7 +67,12 @@ public class SecurityConfig {
                     || (path.startsWith("/api/") && ApiTokenAuthenticationFilter.hasBearer(request));
         };
         http.securityMatcher(tokenRequests)
-                .authorizeHttpRequests(a -> a.anyRequest().authenticated())
+                .authorizeHttpRequests(a -> a
+                        // A read-only token may call MCP (POST), where write tools check the scope themselves.
+                        .requestMatchers(request -> RequestPaths.of(request).startsWith("/api/")
+                                && !"GET".equals(request.getMethod()) && !"HEAD".equals(request.getMethod()))
+                        .hasAnyAuthority("SCOPE_WRITE", "SCOPE_AGENT_WRITE")
+                        .anyRequest().authenticated())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Never read the browser session here: only a bearer token authenticates /mcp.
                 .securityContext(c -> c.securityContextRepository(new RequestAttributeSecurityContextRepository()))
@@ -77,7 +86,13 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    SecurityFilterChain browserChain(HttpSecurity http, LoginThrottle throttle) throws Exception {
+    SecurityFilterChain browserChain(HttpSecurity http, LoginThrottle throttle, AppUserRepository users,
+                                     ObjectProvider<ClientRegistrationRepository> sso,
+                                     OidcLoginSuccessHandler ssoSuccess) throws Exception {
+        if (sso.getIfAvailable() != null) {
+            http.oauth2Login(o -> o.loginPage("/login").successHandler(ssoSuccess).failureUrl("/login?sso_error"));
+        }
+        http.addFilterAfter(new SessionRevocationFilter(users), SecurityContextHolderFilter.class);
         http.authorizeHttpRequests(a -> a
                         .requestMatchers("/login", "/css/**", "/js/**", "/webjars/**", "/favicon.svg",
                                 "/actuator/health", "/error").permitAll()

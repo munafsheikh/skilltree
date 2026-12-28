@@ -39,12 +39,12 @@ class McpTest {
     void setUp() {
         AppUser owner = TestSupport.newUser(users);
         var tree = trees.create(owner.getId(), "Platform Ops", "Ops skills");
-        slug = tree.getSlug();
-        var folder = nodes.create(owner.getId(), owner.getUsername(), tree.getId(), null, TreeNode.Kind.FOLDER,
+        slug = tree.slug();
+        var folder = nodes.create(owner.getId(), owner.getUsername(), tree.id(), null, TreeNode.Kind.FOLDER,
                 "cloud", null);
-        nodes.create(owner.getId(), owner.getUsername(), tree.getId(), folder.id(), TreeNode.Kind.SKILL, "aws cli",
+        nodes.create(owner.getId(), owner.getUsername(), tree.id(), folder.id(), TreeNode.Kind.SKILL, "aws cli",
                 "---\ndescription: Talk to AWS\n---\nkey=${{ secrets.AWS_KEY }}");
-        secrets.put(owner.getId(), tree.getId(), "AWS_KEY", "AKIA-test");
+        secrets.put(owner.getId(), tree.id(), "AWS_KEY", "AKIA-test");
         bearer = "Bearer " + tokens.issue(owner.getId(), "mcp").plaintext();
     }
 

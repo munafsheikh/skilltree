@@ -47,6 +47,38 @@ jobs:
           path: target/skilltree-*.jar
           if-no-files-found: error
 
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    needs: [build]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: skilltree
+          POSTGRES_USER: skilltree
+          POSTGRES_PASSWORD: skilltree
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U skilltree"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: skilltree-jar
+          path: target/
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: ./e2e/run.sh
+
   review:
     name: AI Code Review (Java, JS)
     runs-on: ubuntu-latest
@@ -92,7 +124,7 @@ jobs:
   release:
     name: GitHub Release
     runs-on: ubuntu-latest
-    needs: [build, docker]
+    needs: [build, docker, e2e]
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write

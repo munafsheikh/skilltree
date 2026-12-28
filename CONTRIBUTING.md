@@ -4,7 +4,7 @@ Bug fixes, new built-in skills, docs and features are all welcome.
 
 ## Getting started
 
-Requirements: JDK 25 and PostgreSQL 16. See the README's local development section for database setup.
+Requirements: JDK 25 and PostgreSQL 16. See [Build and test](docs/BUILD_AND_TEST.md) for database setup, [Extending](docs/EXTENDING.md) for how to add features, and the [Roadmap](docs/ROADMAP.md) for ideas.
 
 ```bash
 git clone https://github.com/munafsheikh/skilltree.git
@@ -19,7 +19,7 @@ cd skilltree
 3. Schema changes go in a new `src/main/resources/db/migration/V<n>__<description>.sql`. Never edit a released migration.
 4. Keep changes focused.
 
-CI builds and tests on Java 25 with PostgreSQL 16. It runs an AI review of changed Java and JavaScript with ai-code-reviewers, and checks the Docker build.
+CI builds and tests on Java 25 with PostgreSQL 16, and runs the browser tests in `e2e/`. It also runs an AI review of changed Java and JavaScript with ai-code-reviewers, and checks the Docker build.
 
 ## Adding a built-in skill
 

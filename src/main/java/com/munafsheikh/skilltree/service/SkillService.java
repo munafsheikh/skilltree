@@ -40,6 +40,7 @@ public class SkillService {
     @Transactional
     public SkillView save(Long ownerId, String username, Long skillId, String content, long expectedVersion) {
         TreeNode skill = requireSkill(ownerId, skillId);
+        nodeService.require(ownerId, skillId, Access.WRITE);
         String body = content == null ? "" : content;
         NodeService.checkSize(body);
         if (skill.getVersion() == expectedVersion && body.equals(skill.getContent())) {
@@ -72,6 +73,18 @@ public class SkillService {
                 .orElseThrow(() -> new NotFoundException("Revision"));
     }
 
+    /** Saves an old revision's content as a new one, so nothing is lost. */
+    @Transactional
+    public SkillView restore(Long userId, String username, Long skillId, int revision, long expectedVersion) {
+        return save(userId, username, skillId, revisionContent(userId, skillId, revision), expectedVersion);
+    }
+
+    /** Line diff from {@code revision} to the current content. */
+    @Transactional(readOnly = true)
+    public List<LineDiff.Line> diff(Long userId, Long skillId, int revision) {
+        return LineDiff.diff(revisionContent(userId, skillId, revision), requireSkill(userId, skillId).getContent());
+    }
+
     @Transactional(readOnly = true)
     public List<SkillView> search(Long ownerId, Long treeId, String query, int limit) {
         String q = query == null ? "" : query.strip();
@@ -81,7 +94,8 @@ public class SkillService {
         if (q.length() > 200) {
             q = q.substring(0, 200);
         }
-        return nodes.search(ownerId, treeId, q, Math.clamp(limit, 1, 100)).stream()
+        String like = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return nodes.search(ownerId, treeId, q, like, Math.clamp(limit, 1, 100)).stream()
                 .map(id -> view(requireSkill(ownerId, id)))
                 .toList();
     }

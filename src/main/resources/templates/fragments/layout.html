@@ -16,7 +16,7 @@
         <a href="/">Trees</a>
         <a href="/settings">Settings</a>
         <a href="/admin/users" th:if="${currentUser.admin}">Users</a>
-        <form method="post" action="/logout" class="inline">
+        <form method="post" th:action="@{/logout}" class="inline">
             <button type="submit" class="linklike" th:text="'Sign out ' + ${currentUser.username}">Sign out</button>
         </form>
     </nav>

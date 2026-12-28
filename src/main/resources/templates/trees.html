@@ -13,9 +13,11 @@
             <a class="tree-card-link" th:href="@{/trees/{id}(id=${t.id})}">
                 <h2 th:text="${t.name}">Tree</h2>
                 <p class="muted" th:text="${t.description ?: 'No description'}"></p>
-                <p class="mono small" th:text="${t.slug}"></p>
+                <p class="mono small" th:text="${t.handle}"></p>
+                <p class="muted small" th:if="${t.access.name() != 'OWNER'}"
+                   th:text="'Shared by ' + ${t.owner} + (${t.access.name() == 'READ'} ? ' (read only)' : '')"></p>
             </a>
-            <form method="post" th:action="@{/trees/{id}/delete(id=${t.id})}" class="confirm-delete"
+            <form method="post" th:action="@{/trees/{id}/delete(id=${t.id})}" class="confirm-delete" th:if="${t.access.name() == 'OWNER'}"
                   th:attr="data-confirm='Delete tree \'' + ${t.name} + '\' with all its skills and secrets?'">
                 <button type="submit" class="danger small">Delete</button>
             </form>

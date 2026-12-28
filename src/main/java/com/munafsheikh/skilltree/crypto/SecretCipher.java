@@ -6,7 +6,9 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.Map;
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
@@ -29,9 +31,17 @@ public class SecretCipher {
     private final String keyId;
     private final SecureRandom random = new SecureRandom();
 
+    private final Map<String, SecretKey> previous = new HashMap<>();
+
     @Autowired
     public SecretCipher(SkilltreeProperties props) {
         this(props.masterKey());
+        for (String old : props.previousMasterKeys()) {
+            if (!old.isBlank()) {
+                SecretCipher cipher = new SecretCipher(old);
+                previous.put(cipher.keyId, cipher.key);
+            }
+        }
     }
 
     public SecretCipher(String base64Key) {
@@ -70,6 +80,15 @@ public class SecretCipher {
     }
 
     public String decrypt(byte[] ciphertext, byte[] nonce, String aad) {
+        return decrypt(key, ciphertext, nonce, aad);
+    }
+
+    /** Decrypts with whichever configured key produced the row. */
+    public String decrypt(byte[] ciphertext, byte[] nonce, String aad, String rowKeyId) {
+        return decrypt(previous.getOrDefault(rowKeyId, key), ciphertext, nonce, aad);
+    }
+
+    private static String decrypt(SecretKey key, byte[] ciphertext, byte[] nonce, String aad) {
         try {
             Cipher cipher = Cipher.getInstance(TRANSFORM);
             cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, nonce));

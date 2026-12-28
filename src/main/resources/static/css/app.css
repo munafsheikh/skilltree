@@ -226,3 +226,11 @@ pre.code { background: var(--bg); border: 1px solid var(--line); border-radius: 
   .appnav { gap: 12px; font-size: 0.9rem; }
   .editor-actions button { padding: 5px 8px; }
 }
+
+.read-only #new-skill, .read-only #new-folder { display: none; }
+.revision { display: flex; gap: 4px; align-items: center; }
+.menu .revision-diff { width: auto; font-size: 0.85rem; }
+.dialog:has(.diff) { width: min(760px, 94vw); }
+.diff { max-height: 55vh; overflow: auto; white-space: pre-wrap; }
+.diff-add { background: rgba(70, 170, 100, 0.22); }
+.diff-remove { background: rgba(210, 80, 80, 0.22); }

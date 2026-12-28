@@ -6,6 +6,8 @@ import com.munafsheikh.skilltree.service.NotFoundException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.info.BuildProperties;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -27,8 +29,12 @@ public class McpController {
 
     private final McpTools tools;
 
-    public McpController(McpTools tools) {
+    private final String version;
+
+    public McpController(McpTools tools, ObjectProvider<BuildProperties> build) {
         this.tools = tools;
+        BuildProperties info = build.getIfAvailable();
+        this.version = info == null ? "dev" : info.getVersion();
     }
 
     @GetMapping("/mcp")
@@ -53,7 +59,7 @@ public class McpController {
             Object result = switch (method) {
                 case "initialize" -> initialize(params);
                 case "ping" -> Map.of();
-                case "tools/list" -> Map.of("tools", McpTools.DEFINITIONS);
+                case "tools/list" -> Map.of("tools", McpTools.definitions(user));
                 case "tools/call" -> tools.call(user, params.path("name").asString(""), params.path("arguments"));
                 case "resources/list" -> Map.of("resources", tools.resources(user));
                 case "resources/read" -> Map.of("contents", List.of(tools.read(user, params.path("uri").asString(""))));
@@ -68,14 +74,14 @@ public class McpController {
         }
     }
 
-    private static Map<String, Object> initialize(JsonNode params) {
+    private Map<String, Object> initialize(JsonNode params) {
         String requested = params.path("protocolVersion").asString("");
         String version = SUPPORTED_VERSIONS.contains(requested) ? requested : SUPPORTED_VERSIONS.getFirst();
         return Map.of(
                 "protocolVersion", version,
                 "capabilities", Map.of("tools", Map.of("listChanged", false),
                         "resources", Map.of("listChanged", false, "subscribe", false)),
-                "serverInfo", Map.of("name", "skilltree", "version", "0.2.0"),
+                "serverInfo", Map.of("name", "skilltree", "version", version),
                 "instructions", "Skill trees: call list_trees, then list_skills or search_skills, then get_skill "
                         + "to read a skill's full instructions. Secrets referenced as ${{ secrets.NAME }} are "
                         + "filled in by get_skill.");

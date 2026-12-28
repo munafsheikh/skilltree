@@ -32,7 +32,7 @@ public class ApiTokenAuthenticationFilter extends OncePerRequestFilter {
                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid or revoked token");
                 return;
             }
-            SkilltreeUser principal = SkilltreeUser.forToken(user.get());
+            SkilltreeUser principal = SkilltreeUser.forToken(user.get().user(), user.get().scope());
             SecurityContext context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                     principal, null, principal.getAuthorities()));
