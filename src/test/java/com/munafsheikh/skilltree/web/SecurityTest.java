@@ -142,7 +142,14 @@ class SecurityTest {
     }
 
     @Test
-    void adminPagesNeedTheAdminRole() throws Exception {
+    void signOutFormCarriesTheCsrfToken() throws Exception {
+        // The workspace has no other server-rendered form, so any _csrf input belongs to sign-out.
+        mvc.perform(get("/trees/" + treeId).with(user(principal)))
+                .andExpect(content().string(containsString("type=\"hidden\" name=\"_csrf\"")));
+    }
+
+    @Test
+    void adminPagesNeedTheAdminRole()throws Exception {
         mvc.perform(get("/admin/users").with(user(principal))).andExpect(status().isForbidden());
         var admin = SkilltreeUser.forToken(users.create("adm-" + System.nanoTime(), TestSupport.PASSWORD,
                 AppUser.Role.ADMIN));
