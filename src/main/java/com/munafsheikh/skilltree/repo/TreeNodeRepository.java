@@ -36,10 +36,10 @@ public interface TreeNodeRepository extends JpaRepository<TreeNode, Long> {
             where t.owner_id = :ownerId and n.kind = 'SKILL'
               and (:treeId is null or n.tree_id = :treeId)
               and (to_tsvector('english', n.name || ' ' || coalesce(n.content, '')) @@ plainto_tsquery('english', :q)
-                   or n.name ilike '%' || :q || '%')
+                   or n.name ilike '%' || :like || '%' escape '\\')
             order by ts_rank(to_tsvector('english', n.name || ' ' || coalesce(n.content, '')),
                              plainto_tsquery('english', :q)) desc, n.name
             limit :limit""", nativeQuery = true)
     List<Long> search(@Param("ownerId") Long ownerId, @Param("treeId") Long treeId,
-                      @Param("q") String q, @Param("limit") int limit);
+                      @Param("q") String q, @Param("like") String like, @Param("limit") int limit);
 }

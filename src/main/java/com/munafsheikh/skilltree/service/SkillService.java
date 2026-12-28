@@ -81,7 +81,8 @@ public class SkillService {
         if (q.length() > 200) {
             q = q.substring(0, 200);
         }
-        return nodes.search(ownerId, treeId, q, Math.clamp(limit, 1, 100)).stream()
+        String like = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return nodes.search(ownerId, treeId, q, like, Math.clamp(limit, 1, 100)).stream()
                 .map(id -> view(requireSkill(ownerId, id)))
                 .toList();
     }
