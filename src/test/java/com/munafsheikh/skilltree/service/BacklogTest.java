@@ -164,6 +164,8 @@ class BacklogTest {
         assertThat(tokens.authenticate(issued.plaintext())).isEmpty();
         assertThat(owner.getAuthEpoch()).isEqualTo(1);
         assertThatThrownBy(() -> users.delete(owner.getId(), owner.getId())).isInstanceOf(BadRequestException.class);
+        entities.flush();
+        entities.clear();
         users.delete(friend.getId(), owner.getId());
         entities.flush();
         entities.clear();
