@@ -4,7 +4,7 @@ Bug fixes, new built-in skills, docs and features are all welcome.
 
 ## Getting started
 
-Requirements: JDK 25 and PostgreSQL 16. See the README's local development section for database setup.
+Requirements: JDK 25 and PostgreSQL 16. See [Build and test](docs/BUILD_AND_TEST.md) for database setup, [Extending](docs/EXTENDING.md) for how to add features, and the [Roadmap](docs/ROADMAP.md) for ideas.
 
 ```bash
 git clone https://github.com/munafsheikh/skilltree.git

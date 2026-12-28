@@ -20,7 +20,7 @@ docker compose up -d --build
 open http://localhost:8080
 ```
 
-On first start with an empty database, skilltree creates the admin user and imports the 41 bundled skills into a **Built-in skills** tree. Set `SKILLTREE_SEED_BUILT_INS=false` to skip the import.
+On first start with an empty database, skilltree creates the admin user and imports the 41 bundled skills into a **Built-in skills** tree. Set `SKILLTREE_SEED_BUILT_INS=false` to skip the import (with Compose, also add it to the app's `environment` in `docker-compose.yml`).
 
 ## Local development
 
@@ -135,3 +135,11 @@ src/main/resources/
   templates/, static/  Thymeleaf pages, CSS, ES modules
   built-in-skills/     bundled SKILL.md files
 ```
+
+## Documentation
+
+- [Build and test](docs/BUILD_AND_TEST.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Extending](docs/EXTENDING.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Contributing](CONTRIBUTING.md)
