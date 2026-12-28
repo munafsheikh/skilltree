@@ -61,6 +61,14 @@ Tests run against a real PostgreSQL database, `skilltree_test` by default. Overr
 ./e2e/run.sh
 ```
 
+`run.sh` starts the jar with a throwaway admin and master key, using your `SKILLTREE_DB_*` settings. To run the test against an app that is already up, use `node e2e/smoke.js` with:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `BASE_URL` | `http://localhost:8080` | Address of the app |
+| `E2E_USERNAME` | `admin` | An administrator to sign in as |
+| `E2E_PASSWORD` | none (required) | That administrator's password |
+
 ### Manual smoke test
 
 1. Sign in, create a tree, a folder and a skill.
