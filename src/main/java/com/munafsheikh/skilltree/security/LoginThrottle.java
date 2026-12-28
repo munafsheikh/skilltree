@@ -45,13 +45,12 @@ public class LoginThrottle {
     public void onFailure(AbstractAuthenticationFailureEvent event) {
         Instant now = clock.instant();
         Timestamp expired = Timestamp.from(now.minus(LOCKOUT));
+        // Expired rows are dropped here so that guessing random usernames cannot grow the table without bound.
+        jdbc.update("delete from login_failures where window_start <= ?", expired);
         jdbc.update("""
                 insert into login_failures (username, failures, window_start) values (?, 1, ?)
-                on conflict (username) do update set
-                    failures = case when login_failures.window_start <= ? then 1 else login_failures.failures + 1 end,
-                    window_start = case when login_failures.window_start <= ?
-                                        then excluded.window_start else login_failures.window_start end""",
-                key(event.getAuthentication().getName()), Timestamp.from(now), expired, expired);
+                on conflict (username) do update set failures = login_failures.failures + 1""",
+                key(event.getAuthentication().getName()), Timestamp.from(now));
     }
 
     @EventListener

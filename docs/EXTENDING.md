@@ -10,10 +10,10 @@ MCP client -----------------------------------------> mcp -----------+      |
 ```
 
 - Controllers and MCP tools stay thin; rules live in `service/`.
-- Every service call takes the owner's id. Missing and foreign resources both throw `NotFoundException`.
+- Every service call takes the caller's id and asks `TreeService.require` for `READ`, `WRITE` or `OWNER`. Invisible trees throw `NotFoundException`; insufficient roles throw `ForbiddenException`.
 - `security/SecurityConfig` has two chains: a stateless token chain (`/mcp`, and `/api` with a bearer token) and a session chain with CSRF for everything else.
 
-Tables (`V1__init.sql`): `app_users`, `api_tokens`, `skill_trees`, `tree_nodes` (folders and skills), `skill_revisions`, `tree_secrets`.
+Tables (`db/migration`): `tree_shares`, `login_failures`, `secret_audit`, `app_users`, `api_tokens`, `skill_trees`, `tree_nodes` (folders and skills), `skill_revisions`, `tree_secrets`.
 
 ## Built-in skills
 
@@ -35,7 +35,7 @@ The directory holding `SKILL.md` becomes the skill, and its parents become folde
 ## MCP tool
 
 1. Add a definition to `McpTools.DEFINITIONS` (name, description, input schema).
-2. Add a `case` to `McpTools.run`, passing `user.id()` to the service.
+2. Add a `case` to `McpTools.run`, passing `user.id()` to the service. Tools that change data go in `WRITE_DEFINITIONS` and must check `user.mayWriteViaMcp()`.
 3. Throw `BadRequestException` or `NotFoundException` for user errors; they are returned with `isError: true`.
 4. Test it in `McpTest` and add it to the README table.
 

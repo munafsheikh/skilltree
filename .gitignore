@@ -6,3 +6,4 @@ target/
 .DS_Store
 acr-review/
 !.mvn/wrapper/maven-wrapper.properties
+e2e/node_modules/

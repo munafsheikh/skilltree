@@ -12,7 +12,8 @@ export class SkillTreeView {
    * @param {(node) => void} opts.onRenamed
    * @param {(ids: Set<number>) => void} opts.onDeleted
    */
-  constructor({ treeId, container, onOpen, onRenamed, onDeleted, stats }) {
+  constructor({ treeId, container, onOpen, onRenamed, onDeleted, stats, readOnly = false }) {
+    this.readOnly = readOnly;
     this.treeId = treeId;
     this.root = container;
     this.onOpen = onOpen;
@@ -107,17 +108,17 @@ export class SkillTreeView {
         'aria-selected': String(node.id === this.selectedId),
         class: `tree-item ${isFolder ? 'folder' : 'skill'}${node.id === this.openSkillId ? ' is-open' : ''}`,
       });
-      const row = el('div', { class: 'tree-row', draggable: 'true', title: node.description || node.path },
+      const row = el('div', { class: 'tree-row', draggable: String(!this.readOnly), title: node.description || node.path },
         el('span', { class: `twisty${isFolder ? '' : ' leaf'}`, 'aria-hidden': 'true' }),
         el('span', { class: `i ${isFolder ? (open ? 'i-folder-open' : 'i-folder') : 'i-file'}`, 'aria-hidden': 'true' }),
         this.#label(node.name));
-      if (isFolder) {
+      if (isFolder && !this.readOnly) {
         row.append(el('button', {
           type: 'button', class: 'row-btn', tabindex: '-1', title: `New skill in ${node.name}`,
           'data-action': 'add-skill', 'aria-label': `New skill in ${node.name}`,
         }, el('span', { class: 'i i-plus', 'aria-hidden': 'true' })));
       }
-      row.append(el('button', {
+      if (!this.readOnly) row.append(el('button', {
         type: 'button', class: 'row-btn', tabindex: '-1', title: 'More actions',
         'data-action': 'menu', 'aria-label': `Actions for ${node.name}`,
       }, el('span', { class: 'i i-dots', 'aria-hidden': 'true' })));
@@ -264,6 +265,7 @@ export class SkillTreeView {
   // ---------- mutations
 
   async create(kind, parentId = this.targetFolderId()) {
+    if (this.readOnly) return;
     const parent = this.get(parentId);
     const what = kind === 'FOLDER' ? 'folder' : 'skill';
     const name = await promptDialog(`New ${what}${parent ? ` in ${parent.name}` : ''}`, {
@@ -286,6 +288,7 @@ export class SkillTreeView {
   }
 
   startRename(id) {
+    if (this.readOnly) return;
     const li = this.#rowOf(id);
     const node = this.get(id);
     if (!li || !node) return;
@@ -325,6 +328,7 @@ export class SkillTreeView {
   }
 
   async remove(id) {
+    if (this.readOnly) return;
     const node = this.get(id);
     if (!node) return;
     const doomed = this.descendants(id);
@@ -348,6 +352,7 @@ export class SkillTreeView {
   }
 
   async move(id, parentId, position) {
+    if (this.readOnly) return;
     const node = this.get(id);
     if (!node) return;
     try {
@@ -561,6 +566,7 @@ export class SkillTreeView {
   }
 
   #showMenu(id, x, y) {
+    if (this.readOnly) return;
     const node = this.get(id);
     const items = [];
     const folderId = node ? (node.kind === 'FOLDER' ? node.id : node.parentId ?? null) : null;

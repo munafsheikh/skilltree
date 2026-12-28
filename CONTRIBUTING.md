@@ -19,7 +19,7 @@ cd skilltree
 3. Schema changes go in a new `src/main/resources/db/migration/V<n>__<description>.sql`. Never edit a released migration.
 4. Keep changes focused.
 
-CI builds and tests on Java 25 with PostgreSQL 16. It runs an AI review of changed Java and JavaScript with ai-code-reviewers, and checks the Docker build.
+CI builds and tests on Java 25 with PostgreSQL 16, and runs the browser tests in `e2e/`. It also runs an AI review of changed Java and JavaScript with ai-code-reviewers, and checks the Docker build.
 
 ## Adding a built-in skill
 

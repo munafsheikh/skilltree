@@ -45,10 +45,21 @@ Tests run against a real PostgreSQL database, `skilltree_test` by default. Overr
 | `mcp/McpTest` | MCP protocol, tools and resources |
 | `service/SkillAndSecretTest` | Saving, revisions, search, secrets |
 | `service/TreeStructureTest` | Create, rename, move and delete |
+| `service/BacklogTest`, `web/BacklogWebTest` | Sharing, token scopes, import/export, Git sync, key rotation, audit, SSO account rules |
 | `service/TextRulesTest` | Names, frontmatter, secret placeholders |
 | `crypto/SecretCipherTest` | AES-GCM encryption |
 
-`@IntegrationTest` starts the full context with MockMvc and rolls back each test. There are no automated browser tests, so check UI changes by hand.
+`@IntegrationTest` starts the full context with MockMvc and rolls back each test. 
+
+## Browser tests
+
+`e2e/smoke.js` drives the web UI with Playwright. Point the app at a disposable database, because the test creates trees and users.
+
+```bash
+./mvnw package -DskipTests
+(cd e2e && npm ci && npx playwright install chromium)
+./e2e/run.sh
+```
 
 ### Manual smoke test
 
@@ -82,6 +93,7 @@ If your network intercepts TLS, the Maven step inside `docker build` fails with 
 | Job | What it does |
 |---|---|
 | `build` | `./mvnw verify` on Java 25 with PostgreSQL 16, then uploads the jar |
+| `e2e` | Runs the browser tests against the built jar |
 | `review` | AI code review of changed Java and JavaScript (not on tags) |
 | `docker` | Builds the image without pushing it |
 | `release` | On `v*` tags, publishes a GitHub Release with the jar |

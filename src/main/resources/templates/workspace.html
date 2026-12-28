@@ -5,12 +5,12 @@
 <header th:replace="~{fragments/layout :: appbar}"></header>
 
 <main id="workspace" class="workspace"
-      th:attr="data-tree-id=${tree.id},data-tree-slug=${tree.slug},data-tree-name=${tree.name}">
+      th:attr="data-tree-id=${tree.id},data-tree-slug=${tree.handle},data-tree-name=${tree.name},data-access=${tree.access}">
 
     <aside class="sidebar" aria-label="Skill tree">
         <div class="sidebar-head">
             <h1 class="tree-title" th:text="${tree.name}">Tree</h1>
-            <div class="sidebar-actions">
+            <div class="sidebar-actions" th:classappend="${tree.access.name() == 'READ'} ? 'read-only'">
                 <button type="button" class="icon-btn" id="new-skill" title="New skill (in selected folder)">
                     <span class="i i-skill-add" aria-hidden="true"></span><span class="sr-only">New skill</span></button>
                 <button type="button" class="icon-btn" id="new-folder" title="New folder (in selected folder)">
@@ -31,7 +31,9 @@
     <section class="main-panel">
         <nav class="tabs" role="tablist" aria-label="Tree sections">
             <button type="button" role="tab" id="tab-editor" aria-controls="panel-editor" aria-selected="true">Editor</button>
-            <button type="button" role="tab" id="tab-secrets" aria-controls="panel-secrets" aria-selected="false">Secrets</button>
+            <button type="button" role="tab" id="tab-secrets" aria-controls="panel-secrets" aria-selected="false"
+                    th:if="${tree.access.name() == 'OWNER'}">Secrets</button>
+            <button type="button" role="tab" id="tab-manage" aria-controls="panel-manage" aria-selected="false">Manage</button>
             <button type="button" role="tab" id="tab-connect" aria-controls="panel-connect" aria-selected="false">Connect</button>
         </nav>
 
@@ -101,6 +103,51 @@
                     </div>
                 </form>
             </div>
+            <div class="card">
+                <h2>Secret activity</h2>
+                <table class="data-table">
+                    <thead><tr><th>When</th><th>User</th><th>Action</th><th>Secret</th><th>Via</th></tr></thead>
+                    <tbody id="audit-rows"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="panel-manage" role="tabpanel" aria-labelledby="tab-manage" class="tabpanel" hidden>
+            <div class="card">
+                <h2>Export</h2>
+                <p class="muted">A zip of folders and SKILL.md files. Secret values are not included.</p>
+                <a th:href="@{/api/trees/{id}/export(id=${tree.id})}" id="export-link" download>Download zip</a>
+            </div>
+            <div class="card" th:if="${tree.access.name() != 'READ'}">
+                <h2>Import</h2>
+                <form id="import-form" class="stack narrow">
+                    <label>Zip file <input type="file" id="import-file" accept=".zip" required></label>
+                    <label><input type="checkbox" id="import-overwrite"> Replace skills that already exist</label>
+                    <button type="submit" class="primary">Import</button>
+                </form>
+                <p><button type="button" id="import-built-ins">Add missing built-in skills</button></p>
+            </div>
+            <div class="card" th:if="${tree.access.name() == 'OWNER'}">
+                <h2>Sync from Git</h2>
+                <p class="muted">Copies SKILL.md files from a repository into this tree. Nothing is pushed or deleted.</p>
+                <form id="git-form" class="stack narrow">
+                    <label>Repository URL <input name="url" type="url" required placeholder="https://github.com/org/repo.git"></label>
+                    <label>Branch <input name="branch" placeholder="default branch"></label>
+                    <label>Folder <input name="path" placeholder="repository root"></label>
+                    <label>Access token secret (private repositories) <input name="tokenSecret" class="mono" placeholder="GIT_TOKEN"></label>
+                    <button type="submit" class="primary">Sync</button>
+                </form>
+            </div>
+            <div class="card" th:if="${tree.access.name() == 'OWNER'}">
+                <h2>Sharing</h2>
+                <p class="muted">People you share with see secret references, never values.</p>
+                <ul id="shares"></ul>
+                <form id="share-form" class="row-form">
+                    <label>Username <input name="username" required></label>
+                    <label>Access <select name="role"><option value="READ">Read only</option><option value="WRITE">Can edit</option></select></label>
+                    <button type="submit" class="primary">Share</button>
+                </form>
+            </div>
         </div>
 
         <div id="panel-connect" role="tabpanel" aria-labelledby="tab-connect" class="tabpanel" hidden>
@@ -110,7 +157,7 @@
                     <li>Create an API token under <a href="/settings">Settings</a>.</li>
                     <li>Add a Streamable HTTP MCP server pointing at <code id="mcp-url">/mcp</code> with header
                         <code>Authorization: Bearer &lt;token&gt;</code>.</li>
-                    <li>Ask for skills by tree slug: <code th:text="${tree.slug}">slug</code>.</li>
+                    <li>Ask for skills by tree slug: <code th:text="${tree.handle}">slug</code>.</li>
                 </ol>
                 <p class="muted">Example client config:</p>
                 <pre class="code" id="mcp-config"></pre>

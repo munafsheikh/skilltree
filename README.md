@@ -47,6 +47,10 @@ export SKILLTREE_ADMIN_USERNAME=admin SKILLTREE_ADMIN_PASSWORD='choose-a-long-on
 | `SKILLTREE_MASTER_KEY` | **required** | Base64 32-byte key that encrypts secrets. Startup fails without it. |
 | `SKILLTREE_ADMIN_USERNAME` / `SKILLTREE_ADMIN_PASSWORD` | empty | First admin. Only read while there are no users. |
 | `SKILLTREE_SEED_BUILT_INS` | `true` | Import the bundled skills for the first admin |
+| `SKILLTREE_PREVIOUS_MASTER_KEYS` | empty | Old master keys, comma-separated, for rotation |
+| `SKILLTREE_GIT_ALLOWED_HOSTS` | `github.com,gitlab.com,bitbucket.org` | Hosts that Git sync may fetch from |
+| `SKILLTREE_OIDC_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET` | empty | Single sign-on; off without an issuer |
+| `SKILLTREE_OIDC_AUTO_CREATE` | `false` | Create an account on first sign-on |
 | `SKILLTREE_SECURE_COOKIES` | `false` | Set `true` behind HTTPS |
 | `SKILLTREE_PORT` | `8080` | HTTP port |
 
@@ -88,7 +92,11 @@ The server offers these tools:
 | `list_trees` | Lists your trees (slugs) |
 | `list_skills` | Lists every skill in a tree, with its path and description |
 | `search_skills` | Full-text search across your skills |
-| `get_skill` | Returns the skill file with secrets filled in |
+| `get_skill` | Returns the skill file, with secrets filled in for the tree's owner |
+| `create_skill` | Creates a skill (agent-write tokens only) |
+| `update_skill` | Replaces a skill (agent-write tokens only) |
+
+A tree shared with you has the slug `owner~slug`.
 
 Each skill is also exposed as a resource at `skilltree://<tree-slug>/<path>`.
 
@@ -96,7 +104,7 @@ The transport is stateless JSON-RPC over `POST /mcp` and answers with JSON (no S
 
 ## REST API
 
-All endpoints are scoped to the caller. Authenticate with `Authorization: Bearer st_...`, or a browser session plus CSRF header.
+All endpoints are limited to trees the caller owns or has been given. Authenticate with `Authorization: Bearer st_...`, or a browser session plus CSRF header.
 
 ```
 GET    /api/trees                         POST /api/trees            PATCH/DELETE /api/trees/{id}
@@ -105,20 +113,28 @@ PATCH  /api/nodes/{id} {name}             POST /api/nodes/{id}/move {parentId, p
 GET    /api/skills/{id}                   PUT  /api/skills/{id} {content, version}  → 409 if version is stale
 GET    /api/skills/{id}/revisions         GET  /api/skills/{id}/revisions/{n}
 GET    /api/skills/{id}/rendered          (secrets substituted)
+GET    /api/skills/{id}/revisions/{n}/diff
+POST   /api/skills/{id}/revisions/{n}/restore {version}
 GET    /api/search?q=&treeId=
+GET    /api/trees/{id}/shares             PUT /api/trees/{id}/shares/{user} {role: READ|WRITE}   DELETE …/{user}
+GET    /api/trees/{id}/export             POST /api/trees/{id}/import?overwrite= (application/zip)
+POST   /api/trees/{id}/import-built-ins   POST /api/trees/{id}/git-sync {url, branch, path, tokenSecret}
+GET    /api/trees/{id}/audit
 GET    /api/trees/{id}/secrets            PUT  /api/trees/{id}/secrets/{NAME} {value}   DELETE …/{NAME}
 ```
 
-Errors are RFC 9457 problem details. Another user's resources return 404.
+Errors are RFC 9457 problem details. Trees you cannot see return 404; actions your role does not allow return 403. Read-only tokens get 403 on anything but `GET`.
 
 ## Security model
 
-- **Passwords**: bcrypt hashes. The minimum length is 12. Logins lock for 15 minutes after 5 failures per username.
+- **Passwords**: bcrypt hashes. The minimum length is 12. Logins lock for 15 minutes after 5 failures per username, counted in the database.
+- **Sharing**: only a tree's owner receives secret values, manages secrets and shares the tree. Give edit access only to people you trust: they can change the instructions your agents follow, including which secrets a skill references.
+- **Tokens**: read-only, read/write or agent-write, with optional expiry. A read-only token still receives your secrets when it reads your skills.
 - **Sessions**: HttpOnly, SameSite=Lax cookies. The session ID rotates at login. Every browser write needs a CSRF token.
 - **API tokens**: random 256-bit tokens. Only their SHA-256 hash is stored, and revocation takes effect immediately. `/mcp` accepts only tokens, never a browser session.
 - **Secrets**: AES-256-GCM with the master key from the environment. Values never come back from list endpoints or appear in pages.
 - **Headers**: a strict CSP (`script-src 'self'`, no inline script, no CDNs), `X-Frame-Options: DENY` and `Referrer-Policy: same-origin`. All front-end assets are served from the jar as WebJars.
-- **Ownership**: every query is scoped to its owner, and other users' resources answer 404.
+- **Access**: every query checks ownership or a share; anything else answers 404.
 
 ## Project layout
 

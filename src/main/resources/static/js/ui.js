@@ -102,6 +102,19 @@ export function selectDialog(title, label, options, current) {
   });
 }
 
+/** Resolves true if the user chooses to restore the older version. */
+export function diffDialog(title, lines, canRestore) {
+  return openDialog((done) => el('div', { class: 'stack' },
+    el('h2', { text: title }),
+    el('pre', { class: 'code diff' }, lines.map((l) => el('div', {
+      class: `diff-${l.op.toLowerCase()}`,
+      text: `${{ ADD: '+', REMOVE: '-', SAME: ' ' }[l.op]} ${l.text}`,
+    }))),
+    el('div', { class: 'dialog-actions' },
+      el('button', { type: 'button', text: 'Close', autofocus: true, onclick: () => done(false) }),
+      canRestore ? el('button', { type: 'button', class: 'primary', text: 'Restore this version', onclick: () => done(true) }) : null)));
+}
+
 export function wireCopyButtons(root = document) {
   root.querySelectorAll('[data-copy]').forEach((btn) => {
     btn.addEventListener('click', async () => {

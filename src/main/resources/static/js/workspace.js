@@ -2,10 +2,13 @@
 import { SkillTreeView } from './tree.js';
 import { SkillEditor } from './editor.js';
 import { SecretsPanel } from './secrets.js';
+import { initManage } from './manage.js';
 import { toast, wireCopyButtons } from './ui.js';
 
 const root = document.getElementById('workspace');
 const treeId = Number(root.dataset.treeId);
+const access = root.dataset.access;
+const readOnly = access === 'READ';
 
 // ---------- tabs
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -36,7 +39,9 @@ const secrets = new SecretsPanel({
 });
 
 const editor = new SkillEditor({
-  getSecretNames: () => secrets.names(),
+  readOnly,
+  // Only owners can list secrets, so others get no missing-secret warnings.
+  getSecretNames: () => (access === 'OWNER' ? secrets.names() : null),
   onSaved: () => {},
   onManageSecrets: (name) => {
     showTab('tab-secrets');
@@ -45,6 +50,7 @@ const editor = new SkillEditor({
 });
 
 const tree = new SkillTreeView({
+  readOnly,
   treeId,
   container: document.getElementById('tree'),
   stats: document.getElementById('tree-stats'),
@@ -103,10 +109,12 @@ document.getElementById('mcp-config').textContent = JSON.stringify({
 }, null, 2);
 wireCopyButtons();
 
+initManage({ treeId, access, onImported: () => tree.load() });
+
 // ---------- start
 (async () => {
   try {
-    await Promise.all([tree.load(), secrets.load()]);
+    await Promise.all([tree.load(), access === 'OWNER' ? secrets.load() : null]);
   } catch (e) {
     toast(e.message, 'error', 8000);
     return;
